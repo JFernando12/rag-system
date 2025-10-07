@@ -1,0 +1,8 @@
+# Data directories
+data/
+logs/
+uploads/
+
+# Keep directory structure
+!data/.gitkeep
+!logs/.gitkeep

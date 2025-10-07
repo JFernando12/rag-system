@@ -1,0 +1,57 @@
+# Development Docker Compose
+# Includes hot-reload and development tools
+
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: rag_postgres_dev
+    environment:
+      POSTGRES_DB: rag_system_dev
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_dev_data:/var/lib/postgresql/data
+    networks:
+      - rag_network_dev
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: rag_api_dev
+    depends_on:
+      - postgres
+    environment:
+      APP_HOST: 0.0.0.0
+      APP_PORT: 8000
+      DEBUG: true
+      LOG_LEVEL: DEBUG
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: rag_system_dev
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+      - /app/.venv
+    networks:
+      - rag_network_dev
+    command: >
+      sh -c "
+        pip install -e . &&
+        alembic upgrade head &&
+        uvicorn src.main:app --host 0.0.0.0 --port 8000 --reload
+      "
+
+volumes:
+  postgres_dev_data:
+
+networks:
+  rag_network_dev:
+    driver: bridge
